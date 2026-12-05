@@ -1,0 +1,18 @@
+
+services:
+
+  frontend:
+    build: ./frontend
+    container_name: task-manager-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: task-manager-backend
+    expose:
+      - "5000"
+    restart: unless-stopped
