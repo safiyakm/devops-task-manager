@@ -1,5 +1,5 @@
 
-name: Build and Push Docker Images
+name: Build, Push and Deploy Task Manager
 
 on:
   push:
@@ -13,19 +13,16 @@ permissions:
   packages: write
 
 jobs:
-  build-and-push:
+  build-and-deploy:
     runs-on: ubuntu-latest
 
     steps:
-      # Step 1: Download source code
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # Step 2: Enable Docker Buildx
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # Step 3: Login to GHCR
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -33,18 +30,29 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Step 4: Build and push frontend image
-      - name: Build and Push Frontend
+      - name: Build and Push Frontend Image
         uses: docker/build-push-action@v6
         with:
           context: ./frontend
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/devops-task-manager-frontend:latest
+          tags: ghcr.io/safiyakm/devops-task-manager-frontend:latest
 
-      # Step 5: Build and push backend image
-      - name: Build and Push Backend
+      - name: Build and Push Backend Image
         uses: docker/build-push-action@v6
         with:
           context: ./backend
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/devops-task-manager-backend:latest
+          tags: ghcr.io/safiyakm/devops-task-manager-backend:latest
+
+      - name: Deploy Application to AWS EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: 22
+          script: |
+            cd /home/ubuntu/devops-task-manager
+            sudo docker compose pull
+            sudo docker compose up -d --remove-orphans
+            sudo docker image prune -f
